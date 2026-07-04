@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 VALID_RATINGS = {"general": "g", "sensitive": "s"}
-ANON_TAG_LIMIT = 2  # counted tags per query for anonymous/Member access
+ANON_TAG_LIMIT = 2  # counted tags per query without an API key (Gold+ gets more)
 
 
 class ConfigError(Exception):
@@ -45,12 +45,19 @@ def load_config(path: Path) -> Config:
     corpus = raw.get("corpus", {})
     paths = raw.get("paths", {})
 
-    query_tags = tuple(corpus.get("query_tags", ()))
-    if not query_tags:
+    query_tags_raw = corpus.get("query_tags", [])
+    if not isinstance(query_tags_raw, list) or not query_tags_raw:
         raise ConfigError("corpus.query_tags must be a non-empty list")
+    query_tags = tuple(query_tags_raw)
+    if any(not isinstance(t, str) or not t for t in query_tags):
+        raise ConfigError("corpus.query_tags entries must be non-empty strings")
 
     posts_per_tag = corpus.get("posts_per_tag", 200)
-    if not isinstance(posts_per_tag, int) or posts_per_tag <= 0:
+    if (
+        isinstance(posts_per_tag, bool)
+        or not isinstance(posts_per_tag, int)
+        or posts_per_tag <= 0
+    ):
         raise ConfigError("corpus.posts_per_tag must be a positive integer")
 
     ratings = tuple(danbooru.get("ratings", ("general", "sensitive")))

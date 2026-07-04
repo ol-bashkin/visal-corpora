@@ -68,3 +68,29 @@ def test_anonymous_tag_budget_enforced(tmp_path):
 def test_missing_file_rejected(tmp_path):
     with pytest.raises(ConfigError, match="not found"):
         load_config(tmp_path / "nope.toml")
+
+
+def test_authenticated_allows_more_tags(tmp_path):
+    text = (
+        '[danbooru]\nusername = "u"\napi_key = "k"\n\n'
+        '[corpus]\nquery_tags = ["a"]\nextra_tags = ["b", "c"]\n'
+    )
+    cfg = load_config(write(tmp_path, text))
+    assert cfg.extra_tags == ("b", "c")
+
+
+def test_string_query_tags_rejected(tmp_path):
+    with pytest.raises(ConfigError, match="query_tags"):
+        load_config(write(tmp_path, '[corpus]\nquery_tags = "sportswear"\n'))
+
+
+def test_empty_tag_entry_rejected(tmp_path):
+    with pytest.raises(ConfigError, match="query_tags"):
+        load_config(write(tmp_path, '[corpus]\nquery_tags = ["", "a"]\n'))
+
+
+def test_bool_posts_per_tag_rejected(tmp_path):
+    with pytest.raises(ConfigError, match="posts_per_tag"):
+        load_config(
+            write(tmp_path, '[corpus]\nquery_tags = ["a"]\nposts_per_tag = true\n')
+        )
