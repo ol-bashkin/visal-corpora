@@ -1,0 +1,1 @@
+"""Danbooru visual corpus fetcher."""
