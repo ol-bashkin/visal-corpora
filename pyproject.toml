@@ -18,3 +18,4 @@ packages = ["corpus"]
 [tool.pytest.ini_options]
 markers = ["live: tests that hit the real Danbooru API"]
 addopts = '-m "not live"'
+testpaths = ["tests"]
