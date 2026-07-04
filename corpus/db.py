@@ -130,3 +130,40 @@ def mark_downloaded(
         """,
         (file_url, variant, local_path, _utcnow(), post_id),
     )
+
+
+def pending_downloads(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    """Posts awaiting (re-)download, with the query tag that found them first."""
+    return conn.execute(
+        """
+        SELECT p.id, p.raw_json,
+               (SELECT q.query_tag FROM post_queries q
+                WHERE q.post_id = p.id ORDER BY q.rowid LIMIT 1) AS query_tag
+        FROM posts p
+        WHERE p.download_status IN ('pending', 'failed')
+        ORDER BY p.id
+        """
+    ).fetchall()
+
+
+def set_download_status(conn: sqlite3.Connection, post_id: int, status: str) -> None:
+    conn.execute(
+        "UPDATE posts SET download_status = ? WHERE id = ?", (status, post_id)
+    )
+
+
+def stats_by_query(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    return conn.execute(
+        """
+        SELECT q.query_tag,
+               COUNT(*)                                        AS found,
+               SUM(p.download_status = 'downloaded')           AS downloaded,
+               SUM(p.download_status = 'pending')              AS pending,
+               SUM(p.download_status = 'failed')               AS failed,
+               SUM(p.download_status = 'skipped_no_url')       AS skipped
+        FROM post_queries q
+        JOIN posts p ON p.id = q.post_id
+        GROUP BY q.query_tag
+        ORDER BY q.query_tag
+        """
+    ).fetchall()

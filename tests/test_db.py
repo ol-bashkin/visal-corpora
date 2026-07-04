@@ -67,3 +67,37 @@ def test_reupsert_preserves_download_state(conn, make_post):
     assert row["local_path"] == "images/track_jacket/1.jpg"
     assert row["variant"] == "original"
     assert row["source"] == "https://new.example"
+
+
+def test_pending_downloads_reports_first_query_tag(conn, make_post):
+    db.upsert_post(conn, make_post(7), "gym_uniform")
+    db.upsert_post(conn, make_post(7), "sportswear")
+    db.upsert_post(conn, make_post(8), "jersey")
+    db.mark_downloaded(conn, 8, "u", "original", "p")
+    rows = db.pending_downloads(conn)
+    assert [(r["id"], r["query_tag"]) for r in rows] == [(7, "gym_uniform")]
+
+
+def test_failed_posts_are_retried(conn, make_post):
+    db.upsert_post(conn, make_post(3), "jersey")
+    db.set_download_status(conn, 3, "failed")
+    assert [r["id"] for r in db.pending_downloads(conn)] == [3]
+
+
+def test_skipped_posts_are_not_retried(conn, make_post):
+    db.upsert_post(conn, make_post(4), "jersey")
+    db.set_download_status(conn, 4, "skipped_no_url")
+    assert db.pending_downloads(conn) == []
+
+
+def test_stats_by_query(conn, make_post):
+    db.upsert_post(conn, make_post(1), "jersey")
+    db.upsert_post(conn, make_post(2), "jersey")
+    db.mark_downloaded(conn, 1, "u", "original", "p")
+    rows = db.stats_by_query(conn)
+    assert len(rows) == 1
+    r = rows[0]
+    assert (r["query_tag"], r["found"], r["downloaded"], r["pending"]) == (
+        "jersey", 2, 1, 1,
+    )
+    assert (r["failed"], r["skipped"]) == (0, 0)
