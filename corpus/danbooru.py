@@ -125,3 +125,15 @@ class DanbooruClient:
         raise DanbooruError(
             f"GET {url}: giving up after {MAX_RETRIES + 1} attempts ({last_error})"
         )
+
+    def download(self, url: str, dest: Path) -> None:
+        """Stream `url` into `dest` atomically (temp .part file + rename)."""
+        resp = self._get(url, stream=True)
+        tmp = dest.with_name(dest.name + ".part")
+        try:
+            with open(tmp, "wb") as fh:
+                for chunk in resp.iter_content(chunk_size=65536):
+                    fh.write(chunk)
+            tmp.replace(dest)
+        finally:
+            tmp.unlink(missing_ok=True)

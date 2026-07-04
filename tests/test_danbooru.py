@@ -166,3 +166,25 @@ def test_non_retryable_4xx_raises_immediately():
     with pytest.raises(requests.HTTPError):
         list(client.search_pages("q", limit=10))
     assert len(session.calls) == 1
+
+
+def test_download_writes_file_atomically(tmp_path):
+    client, _ = make_client([FakeResponse(body=b"imagebytes")])
+    dest = tmp_path / "1.jpg"
+    client.download("https://cdn.donmai.us/original/1.jpg", dest)
+    assert dest.read_bytes() == b"imagebytes"
+    assert list(tmp_path.glob("*.part")) == []
+
+
+def test_download_failure_leaves_no_partial_file(tmp_path):
+    class ExplodingResponse(FakeResponse):
+        def iter_content(self, chunk_size):
+            yield b"partial"
+            raise requests.ConnectionError("mid-stream")
+
+    client, _ = make_client([ExplodingResponse()])
+    dest = tmp_path / "1.jpg"
+    with pytest.raises(requests.ConnectionError):
+        client.download("https://cdn.donmai.us/original/1.jpg", dest)
+    assert not dest.exists()
+    assert list(tmp_path.glob("*.part")) == []
