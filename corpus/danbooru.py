@@ -58,4 +58,70 @@ class RateLimiter:
 
 
 class DanbooruClient:
-    """HTTP client for Danbooru API — full implementation added in next cycle."""
+    def __init__(
+        self,
+        user_agent: str,
+        *,
+        auth: tuple[str, str] | None = None,
+        base_url: str = BASE_URL,
+        session: requests.Session | None = None,
+        limiter: RateLimiter | None = None,
+        sleep=time.sleep,
+    ) -> None:
+        self._session = session or requests.Session()
+        self._session.headers["User-Agent"] = user_agent
+        if auth is not None:
+            self._session.auth = auth
+        self._base_url = base_url
+        self._limiter = limiter or RateLimiter()
+        self._sleep = sleep
+
+    def search_pages(self, tags: str, limit: int) -> Iterator[list[dict]]:
+        """Yield pages of posts until `limit` posts or the results run out."""
+        page = 1
+        remaining = limit
+        while remaining > 0:
+            page_size = min(PAGE_LIMIT, remaining)
+            resp = self._get(
+                f"{self._base_url}/posts.json",
+                params={"tags": tags, "limit": page_size, "page": page},
+            )
+            posts = resp.json()
+            if not posts:
+                return
+            yield posts
+            remaining -= len(posts)
+            if len(posts) < page_size:
+                return
+            page += 1
+
+    def _get(self, url, *, params=None, stream=False):
+        last_error = ""
+        delay = 0.0
+        for attempt in range(MAX_RETRIES + 1):
+            if delay:
+                self._sleep(delay)
+            self._limiter.wait()
+            try:
+                resp = self._session.get(
+                    url, params=params, stream=stream, timeout=REQUEST_TIMEOUT
+                )
+            except requests.RequestException as exc:
+                last_error = str(exc)
+                delay = _backoff(attempt)
+                log.warning("GET %s: %s (retry in %.1fs)", url, last_error, delay)
+                continue
+            if resp.status_code in RETRYABLE_STATUS:
+                last_error = f"HTTP {resp.status_code}"
+                delay = _backoff(attempt)
+                if resp.status_code == 429:
+                    header = resp.headers.get("Retry-After", "")
+                    if header.isdigit():
+                        delay = max(delay, float(header))
+                log.warning("GET %s: %s (retry in %.1fs)", url, last_error, delay)
+                continue
+            resp.raise_for_status()
+            return resp
+        raise DanbooruError(
+            f"GET {url}: giving up after {MAX_RETRIES + 1} attempts ({last_error})"
+        )
