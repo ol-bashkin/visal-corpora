@@ -1,0 +1,21 @@
+[danbooru]
+user_agent = "visual-corpora/0.1 (design research; ol.bashkin@gmail.com)"
+ratings = ["general", "sensitive"]
+# username = ""    # опционально: поднимает лимиты (Gold: 6 тегов)
+# api_key = ""
+
+[corpus]
+query_tags = [
+  "track_jacket",
+  "track_suit",
+  "gym_uniform",
+  "sportswear",
+  "jersey",
+  "basketball_uniform",
+  "volleyball_uniform",
+]
+extra_tags = ["official_art"]
+posts_per_tag = 200
+
+[paths]
+data_dir = "data"
