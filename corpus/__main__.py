@@ -6,6 +6,8 @@ import logging
 import sys
 from pathlib import Path
 
+import requests
+
 from . import db, downloader
 from .config import Config, ConfigError, load_config
 from .danbooru import DanbooruClient, DanbooruError, build_query
@@ -82,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "fetch":
             return cmd_fetch(cfg)
         return cmd_stats(cfg)
-    except DanbooruError as exc:
+    except (DanbooruError, requests.HTTPError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
