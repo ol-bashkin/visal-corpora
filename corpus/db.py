@@ -1,4 +1,8 @@
-"""SQLite schema and idempotent persistence for the corpus."""
+"""SQLite schema and idempotent persistence for the corpus.
+
+Write helpers here never commit; the caller owns the transaction and must
+call conn.commit() to persist (the fetch loop commits once per page).
+"""
 from __future__ import annotations
 
 import json
@@ -18,7 +22,7 @@ CREATE TABLE IF NOT EXISTS posts (
     image_height    INTEGER,
     file_ext        TEXT,
     file_size       INTEGER,
-    file_url        TEXT,
+    file_url        TEXT,    -- URL actually fetched; set at download time, not from API
     variant         TEXT,
     local_path      TEXT,
     download_status TEXT NOT NULL DEFAULT 'pending',
@@ -73,7 +77,10 @@ def connect(db_path: Path) -> sqlite3.Connection:
 
 
 def upsert_post(conn: sqlite3.Connection, post: dict, query_tag: str) -> None:
-    """Insert or refresh metadata for one API post; never touches download state."""
+    """Insert or refresh metadata for one API post; never touches download state.
+
+    Does not commit — the caller owns the transaction.
+    """
     conn.execute(
         """
         INSERT INTO posts (id, md5, rating, source, image_width, image_height,

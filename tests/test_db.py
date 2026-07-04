@@ -101,3 +101,13 @@ def test_stats_by_query(conn, make_post):
         "jersey", 2, 1, 1,
     )
     assert (r["failed"], r["skipped"]) == (0, 0)
+
+
+def test_data_persists_after_commit_and_reopen(tmp_path, make_post):
+    path = tmp_path / "corpus.db"
+    conn = db.connect(path)
+    db.upsert_post(conn, make_post(1), "jersey")
+    conn.commit()
+    conn.close()
+    reopened = db.connect(path)
+    assert reopened.execute("SELECT COUNT(*) FROM posts").fetchone()[0] == 1
