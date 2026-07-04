@@ -128,10 +128,9 @@ class DanbooruClient:
 
     def download(self, url: str, dest: Path) -> None:
         """Stream `url` into `dest` atomically (temp .part file + rename)."""
-        resp = self._get(url, stream=True)
         tmp = dest.with_name(dest.name + ".part")
         try:
-            with open(tmp, "wb") as fh:
+            with self._get(url, stream=True) as resp, open(tmp, "wb") as fh:
                 for chunk in resp.iter_content(chunk_size=65536):
                     fh.write(chunk)
             tmp.replace(dest)

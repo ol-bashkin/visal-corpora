@@ -58,6 +58,12 @@ class FakeResponse:
         if self.status_code >= 400:
             raise requests.HTTPError(f"HTTP {self.status_code}")
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc_info):
+        return False
+
 
 class FakeSession:
     def __init__(self, responses):
