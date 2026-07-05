@@ -2,7 +2,7 @@
 
 **Дата:** 2026-07-04
 **Статус:** согласовано (схема БД и дизайн одобрены пользователем)
-**Исходная постановка:** `visual_corpora/spec.md`
+**Исходная постановка:** `visual-corpora/docs/visual-corpora_rag.md`
 
 ## 1. Цель
 
@@ -45,7 +45,7 @@ CLI-инструмент на Python 3.11+, который выкачивает 
 ## 4. Структура проекта
 
 ```
-visual_corpora/
+visual-corpora/
 ├─ pyproject.toml        # deps: requests; dev: pytest
 ├─ config.toml           # теги, лимиты, пути, rating
 ├─ corpus/

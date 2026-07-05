@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.11+, requests (единственная runtime-зависимость), stdlib `sqlite3`/`tomllib`/`argparse`, pytest (dev).
 
-**Working directory:** все команды выполняются из `C:\__sportswear\visual_corpora` (синтаксис Git Bash). Виртуальное окружение: `.venv`, python внутри — `.venv/Scripts/python`.
+**Working directory:** все команды выполняются из `C:\__sportswear\visual-corpora` (синтаксис Git Bash). Виртуальное окружение: `.venv`, python внутри — `.venv/Scripts/python`.
 
 **Отклонение от спеки (осознанное):** вместо каталога `tests/fixtures/` с JSON-файлами — фабрика-фикстура `make_post()` в `tests/conftest.py`. Это те же JSON-данные поста, но с переопределением полей per-test (DRY).
 
@@ -1522,5 +1522,5 @@ git commit -m "test: live API smoke test (opt-in via -m live)"
 - [ ] Полный тестовый прогон: `.venv/Scripts/python -m pytest -v` — 0 failed.
 - [ ] `git status` — чистое дерево (data/ и .venv/ в .gitignore).
 - [ ] Сообщить пользователю: боевой прогон — `.venv/Scripts/python -m corpus fetch` из
-  `C:\__sportswear\visual_corpora`; ~7 тегов × ≤200 постов ≈ до 1400 HTTP-запросов
+  `C:\__sportswear\visual-corpora`; ~7 тегов × ≤200 постов ≈ до 1400 HTTP-запросов
   при 1 rps ≈ 25–40 минут; прерывать безопасно, перезапуск докачает остаток.
